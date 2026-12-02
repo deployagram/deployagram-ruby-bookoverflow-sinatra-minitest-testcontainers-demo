@@ -46,6 +46,12 @@ module KafkaContainers
       raise
     end
 
+    # The Collector's addresses, through host.docker.internal.
+    def configure_collector(logger)
+      logger.configure_kafka_broker("PLAINTEXT://#{COLLECTOR_HOST}:#{@collector_port}")
+      logger.configure_schema_registry("http://#{COLLECTOR_HOST}:#{@registry_port}")
+    end
+
     def stop
       [@registry, @kafka].compact.each do |container|
         container.stop(force: true)

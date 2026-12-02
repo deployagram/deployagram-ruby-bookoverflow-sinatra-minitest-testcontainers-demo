@@ -5,12 +5,15 @@ require "net/http"
 require "securerandom"
 require "uri"
 require "webmock"
+require "deployagram/inbound"
+require_relative "kafka_containers"
+require "deployagram/kafka"
+require "deployagram/webmock"
 require_relative "../../lib/book_overflow/server"
 require_relative "../../lib/book_overflow/suggestion_publisher"
-require_relative "kafka_containers"
 
 # Shared by the BookOverflow service tests: the Kafka stack, the application server, ClassicBooks as a WebMock stub,
-# and a reader for the suggestions topic.
+# the recorded inbound call, and a reader for the suggestions topic.
 module BookOverflowSupport
   CLASSIC_BOOKS_URL = "http://classicbooks:8080".freeze
   SCHEMAS_PATH = File.expand_path("../../schemas", __dir__).freeze
@@ -24,7 +27,7 @@ module BookOverflowSupport
   class << self
     attr_reader :stack, :topic, :publisher
 
-    # Runs once per suite. The Kafka stack and the application server.
+    # Runs once per suite. The Kafka stack, the Collector configuration, the recorders and the application server.
     def ensure_started
       return if @stack
 
@@ -33,16 +36,27 @@ module BookOverflowSupport
       # Localhost is allowed, and so is the Docker daemon's unix socket, which testcontainers uses to start the containers.
       WebMock.disable_net_connect!(allow_localhost: true, allow: %r{\Ahttp://unix/})
 
+      logger = Deployagram::Minitest.environment.logger_client
       @stack = KafkaContainers::Stack.new.start
+      @stack.configure_collector(logger)
 
-      # A topic of its own for each run, so each run's records are its own.
-      @topic = "#{BookOverflow::SuggestionPublisher::DEFAULT_TOPIC}-#{SecureRandom.hex(4)}"
+      # The topic the application publishes to. Each run starts a new broker, so the topic starts empty.
+      @topic = BookOverflow::SuggestionPublisher::DEFAULT_TOPIC
       @kafka = Kafka.new(seed_brokers: [@stack.bootstrap_servers], client_id: "book-overflow-tests",
                          logger: Logger.new(nil))
       @kafka.create_topic(@topic, num_partitions: 1, replication_factor: 1)
 
-      @publisher = BookOverflow::SuggestionPublisher.new(brokers: [@stack.bootstrap_servers],
-                                                         registry_url: @stack.schema_registry_url, topic: @topic)
+      Deployagram::WebMock.record(logger, caller: "BookOverflow", callees: { "classicbooks:8080" => "ClassicBooks" })
+
+      @publisher = BookOverflow::SuggestionPublisher.new(
+        brokers: [@stack.bootstrap_servers],
+        registry_url: @stack.schema_registry_url,
+        topic: @topic,
+        # Recorded once the broker has acknowledged the record, as the Java producer interceptor records it.
+        on_acknowledged: ->(topic) do
+          Deployagram::Kafka.record_last_produced(logger, @kafka, producing_app: "BookOverflow", topic: topic)
+        end,
+      )
       @server = BookOverflow::Server.new(classic_books_url: CLASSIC_BOOKS_URL, publisher: @publisher).start
     end
 
@@ -82,7 +96,7 @@ module BookOverflowSupport
     end
   end
 
-  # Helpers for a test: the stub for ClassicBooks, and the call to BookOverflow.
+  # Helpers for a test: the stub for ClassicBooks, and the call to BookOverflow, which is recorded.
   module Helpers
     def book_overflow_url
       "http://localhost:#{BookOverflow::Server::DEFAULT_PORT}"
@@ -93,11 +107,12 @@ module BookOverflowSupport
         .to_return(status: 200, body: BOOK.to_json, headers: { "Content-Type" => "application/json" })
     end
 
-    # Calls BookOverflow over HTTP, as AppA does.
+    # Calls BookOverflow over HTTP, as AliceA does, and records that call, since no Proxy sees it.
     def get_suggestion(email: nil)
       uri = URI("#{book_overflow_url}/BookOverflow/suggestion")
       uri.query = URI.encode_www_form(email: email) if email
-      Net::HTTP.get_response(uri)
+      Deployagram::Inbound.call(Deployagram::Minitest.environment.logger_client, caller: "ORG_ctm_01m1q5r0gwedsnynkkgtwywrxj:AliceA", callee: "BookOverflow",
+                                uri: uri)
     end
   end
 end

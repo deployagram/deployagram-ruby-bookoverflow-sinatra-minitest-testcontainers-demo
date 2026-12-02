@@ -13,6 +13,19 @@ GEM
     crack (1.0.1)
       bigdecimal
       rexml
+    deployagram-core (0.1.0)
+      deployagram-logger-client (= 0.1.0)
+    deployagram-environment (0.1.1)
+      deployagram-core (= 0.1.0)
+      deployagram-logger-client (= 0.1.0)
+    deployagram-kafka (0.1.2)
+      deployagram-environment (= 0.1.1)
+      deployagram-logger-client (= 0.1.0)
+    deployagram-logger-client (0.1.0)
+    deployagram-minitest (0.1.1)
+      deployagram-core (= 0.1.0)
+      deployagram-environment (= 0.1.1)
+    deployagram-webmock (0.1.0)
     digest-crc (0.7.0)
       rake (>= 12.0.0, < 14.0.0)
     docker-api (2.5.0)
@@ -83,6 +96,12 @@ DEPENDENCIES
   avro_turf
   base64
   bigdecimal
+  deployagram-core (= 0.1.0)
+  deployagram-environment (= 0.1.1)
+  deployagram-kafka (= 0.1.2)
+  deployagram-logger-client (= 0.1.0)
+  deployagram-minitest (= 0.1.1)
+  deployagram-webmock (= 0.1.0)
   docker-api
   dotenv
   logger
@@ -101,6 +120,12 @@ CHECKSUMS
   base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b
   bigdecimal (4.1.3) sha256=61ebe1e5e559bdc3cc6f2c0ee7f427321fc838f59611c294356eb04d6e21cf66
   crack (1.0.1) sha256=ff4a10390cd31d66440b7524eb1841874db86201d5b70032028553130b6d4c7e
+  deployagram-core (0.1.0) sha256=aed94d4f7b18d94bf084e1dfb4fd63e1c499f26b25ec56f9f06fdd8bcd76bfe9
+  deployagram-environment (0.1.1) sha256=bb36240739ac86bb07d7596c76a19b49d097f72943a082ae553f82d5792739ee
+  deployagram-kafka (0.1.2) sha256=8461597dc2e6e490671bc3ab1f332dd0f67d73220f05136c65cfcea42d24c55e
+  deployagram-logger-client (0.1.0) sha256=01c10af447c35057a93d5e481e29511161e4a285c5e9a2472010f534a76a5a22
+  deployagram-minitest (0.1.1) sha256=d80c26f69c7eb85b89a799ad73ef03a514811a73c267d7aba9b40757027e1a34
+  deployagram-webmock (0.1.0) sha256=adcbc91f8b5cf300af50e32720d96305806cd9b4de81832ea0fc8a5dcaf4d30b
   digest-crc (0.7.0) sha256=64adc23a26a241044cbe6732477ca1b3c281d79e2240bcff275a37a5a0d78c07
   docker-api (2.5.0) sha256=9d3b6646d50698156e5514fdba6c108054e1cc9d48bbef22415f9ab83af3e376
   dotenv (3.2.0) sha256=e375b83121ea7ca4ce20f214740076129ab8514cd81378161f11c03853fe619d

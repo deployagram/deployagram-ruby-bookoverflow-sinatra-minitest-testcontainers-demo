@@ -1,6 +1,6 @@
 require_relative "test_helper"
 
-class BookOverflowTest < BookOverflowTestCase
+class BookOverflowTest < DeployagramTest
   EMAIL = "test@deployagram.com".freeze
 
   def test_callCForBook
